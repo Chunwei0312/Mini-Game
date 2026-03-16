@@ -1,226 +1,222 @@
 import { useEffect, useRef } from "react";
-import { BoardView } from "./BoardView";
+import { useArcadeSystem } from "../../arcadeSystem";
+import GameLayout from "../../components/GameLayout";
+import Panel from "../../components/Panel";
+import StatTile from "../../components/StatTile";
+import { useLocale } from "../../i18n";
+import type { GameScreenProps } from "../types";
+import BoardView from "./BoardView";
+import { PIECE_STYLES, type PieceBlueprint } from "./types";
 import { useTetris } from "./useTetris";
-import type { Piece } from "./types";
-import TetrisControls from "./TetrisControls";
-import { useIsTouchDevice } from "./useIsTouchDevice";
 
-type Props = {
-    onBack: () => void;
-};
+function Keycap({ label }: { label: string }) {
+  const isWide = label.length > 2;
 
-const COLOR_HEX: Record<number, string> = {
-    1: "#22d3ee",
-    2: "#facc15",
-    3: "#c084fc",
-    4: "#fb923c",
-    5: "#60a5fa",
-};
-
-function NextView({ piece }: { piece: Piece }) {
-    const cellSize = 14;
-
-    return (
-        <div className="border border-slate-200 rounded-xl p-3 bg-white w-40 shadow-sm">
-            <div className="font-semibold text-slate-700 mb-2 text-left">Next</div>
-
-            <div className="inline-block">
-                {piece.shape.map((row, y) => (
-                    <div key={y} style={{ display: "flex" }}>
-                        {row.map((cell, x) => (
-                            <div
-                                key={x}
-                                style={{
-                                    width: cellSize,
-                                    height: cellSize,
-                                    border: "1px solid #e5e7eb",
-                                    background: cell ? (COLOR_HEX[piece.color] ?? "#93c5fd") : "transparent",
-                                    boxSizing: "border-box",
-                                }}
-                            />
-                        ))}
-                    </div>
-                ))}
-            </div>
-        </div>
-    );
+  return (
+    <kbd
+      className={`control-key ${isWide ? "control-key--wide" : ""}`}
+    >
+      {label}
+    </kbd>
+  );
 }
 
-export default function TetrisGame({ onBack }: Props) {
-    const isTouch = useIsTouchDevice();
+function NextPreview({ piece }: { piece: PieceBlueprint }) {
+  return (
+    <div className="mt-4 inline-flex rounded-[24px] border border-white/70 bg-white/72 p-4">
+      <div className="space-y-[6px]">
+        {piece.shape.map((row, rowIndex) => (
+          <div key={rowIndex} className="flex gap-[6px]">
+            {row.map((cell, columnIndex) => (
+              <div
+                key={`${rowIndex}-${columnIndex}`}
+                className="h-5 w-5 rounded-[6px] border"
+                style={{
+                  background: cell ? PIECE_STYLES[piece.key].fill : PIECE_STYLES[piece.key].preview,
+                  borderColor: cell ? "rgba(255,255,255,0.24)" : "rgba(22,36,59,0.06)",
+                }}
+              />
+            ))}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
-    const {
-        board,
-        current,
-        nextPiece,
-        running,
-        gameOver,
-        score,
-        lines,
-        level,
-        startGame,
-        resetGame,
-        hardDrop,
-        swapWithNext,
-        rotateShape,
-        setCurrent,
-        collision,
-    } = useTetris();
+export default function TetrisGame({ onBack }: GameScreenProps) {
+  const { copy, locale } = useLocale();
+  const { recordGameResult, recordGameStart } = useArcadeSystem();
+  const {
+    state,
+    ghost,
+    dropDelay,
+    startGame,
+    resetGame,
+    togglePause,
+  } = useTetris();
+  const tetrisCopy = copy.tetris;
+  const alternativeLabel = locale === "zh-TW" ? "或" : "or";
+  const previousStatusRef = useRef(state.status);
 
-    // --- 共用操作（鍵盤 / 手機按鈕 / 手勢共用） ---
-    const moveLeft = () => {
-        if (!running) return;
-        const np = { ...current, x: current.x - 1 };
-        if (!collision(np)) setCurrent((p) => ({ ...p, x: p.x - 1 }));
-    };
+  const statusLabel = {
+    idle: tetrisCopy.statuses.idle,
+    running: tetrisCopy.statuses.running,
+    paused: tetrisCopy.statuses.paused,
+    over: tetrisCopy.statuses.over,
+  }[state.status];
 
-    const moveRight = () => {
-        if (!running) return;
-        const np = { ...current, x: current.x + 1 };
-        if (!collision(np)) setCurrent((p) => ({ ...p, x: p.x + 1 }));
-    };
+  useEffect(() => {
+    if (previousStatusRef.current !== "over" && state.status === "over") {
+      recordGameResult({
+        gameId: "tetris",
+        score: state.score,
+        lines: state.lines,
+        level: state.level,
+      });
+    }
 
-    const doRotate = () => {
-        if (!running) return;
-        const r = rotateShape(current.shape);
-        if (!collision(current, 0, 0, r)) setCurrent((p) => ({ ...p, shape: r }));
-    };
+    previousStatusRef.current = state.status;
+  }, [recordGameResult, state.level, state.lines, state.score, state.status]);
 
-    // --- 鍵盤控制（桌機） ---
-    useEffect(() => {
-        const onKeyDown = (e: KeyboardEvent) => {
-            if (!running) return;
+  const handleStart = () => {
+    recordGameStart("tetris");
+    startGame();
+  };
 
-            if (e.key === "ArrowLeft") moveLeft();
-            if (e.key === "ArrowRight") moveRight();
-            if (e.key === "ArrowUp") doRotate();
+  return (
+    <GameLayout
+      description={tetrisCopy.description}
+      eyebrow={copy.games.tetris.eyebrow}
+      onBack={onBack}
+      sidebar={
+        <>
+          <Panel>
+            <div className="flex items-center justify-between gap-4">
+              <div>
+                <p className="eyebrow">{tetrisCopy.statusLabel}</p>
+                <h2 className="mt-2 text-2xl font-semibold text-slate-900">{statusLabel}</h2>
+              </div>
+              <span className="rounded-full bg-slate-900 px-3 py-1 text-xs font-semibold uppercase tracking-[0.2em] text-white">
+                {tetrisCopy.stats.levelShort}
+                {state.level}
+              </span>
+            </div>
 
-            // 下鍵：直接到底
-            if (e.key === "ArrowDown") {
-                e.preventDefault();
-                hardDrop();
-            }
+            <div className="mt-5 grid grid-cols-2 gap-3">
+              <StatTile label={tetrisCopy.stats.score} value={state.score.toLocaleString()} />
+              <StatTile label={tetrisCopy.stats.lines} value={state.lines} />
+            </div>
 
-            // 空白鍵：交換 Next
-            if (e.key === " ") {
-                e.preventDefault();
-                swapWithNext();
-            }
-        };
+            <div className="mt-3 grid grid-cols-2 gap-3">
+              <StatTile label={tetrisCopy.stats.drop} value={`${dropDelay} ms`} />
+              <StatTile
+                label={tetrisCopy.stats.clear}
+                value={state.lastClear === 0 ? "-" : state.lastClear}
+              />
+            </div>
 
-        window.addEventListener("keydown", onKeyDown);
-        return () => window.removeEventListener("keydown", onKeyDown);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [running, current]);
+            <div className="mt-5 flex flex-wrap gap-3">
+              <button
+                className="arcade-button"
+                disabled={state.status !== "idle"}
+                onClick={handleStart}
+                type="button"
+              >
+                {tetrisCopy.buttons.start}
+              </button>
+              <button
+                className="arcade-button arcade-button--secondary"
+                disabled={state.status === "idle"}
+                onClick={resetGame}
+                type="button"
+              >
+                {tetrisCopy.buttons.reset}
+              </button>
+              <button
+                className="arcade-button arcade-button--secondary"
+                disabled={state.status === "idle" || state.status === "over"}
+                onClick={togglePause}
+                type="button"
+              >
+                {state.status === "paused" ? tetrisCopy.buttons.resume : tetrisCopy.buttons.pause}
+              </button>
+            </div>
+          </Panel>
 
-    // --- 手勢（手機） ---
-    const touchRef = useRef<{ x: number; y: number } | null>(null);
+          <Panel>
+            <p className="eyebrow">{tetrisCopy.nextBlock}</p>
+            <h2 className="mt-2 text-xl font-semibold text-slate-900">
+              {tetrisCopy.pieceNames[state.next.key]}
+            </h2>
+            <NextPreview piece={state.next} />
+          </Panel>
 
-    const onTouchStart = (e: React.TouchEvent) => {
-        const t = e.touches[0];
-        touchRef.current = { x: t.clientX, y: t.clientY };
-    };
-
-    const onTouchEnd = (e: React.TouchEvent) => {
-        const start = touchRef.current;
-        if (!start || !running) return;
-
-        const t = e.changedTouches[0];
-        const dx = t.clientX - start.x;
-        const dy = t.clientY - start.y;
-
-        const TH = 25; // 門檻避免誤觸
-
-        if (Math.abs(dx) > Math.abs(dy)) {
-            if (dx > TH) moveRight();
-            else if (dx < -TH) moveLeft();
-        } else {
-            if (dy > TH) hardDrop(); // 下滑：到底
-            else if (dy < -TH) doRotate(); // 上滑：旋轉
-        }
-
-        touchRef.current = null;
-    };
-
-    // 顯示規則：遊戲中或 GameOver 都顯示「重新開始」
-    const showRestart = running || gameOver;
-
-    return (
-        <div className="p-4">
-            {/* 回主畫面 */}
-            <div className="flex justify-start mb-3">
-                <button
-                    className="px-3 py-1 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-100"
-                    onClick={onBack}
+          <Panel>
+            <p className="eyebrow">{tetrisCopy.controlsTitle}</p>
+            <p className="mt-2 text-sm leading-6 text-slate-500">{tetrisCopy.controlsHint}</p>
+            <div className="mt-4 grid gap-3">
+              {tetrisCopy.controlsList.map((item) => (
+                <div
+                  key={`${item.keys.join("-")}-${item.action}`}
+                  className="control-row rounded-[20px] p-3"
                 >
-                    ← 回主畫面
-                </button>
-            </div>
-
-            <div className="text-center">
-                <h1 className="text-2xl font-bold text-slate-800 m-0">俄羅斯方塊</h1>
-
-                <div className="flex justify-center gap-4 mt-2 font-semibold text-slate-700">
-                    <div>Score: {score}</div>
-                    <div>Lines: {lines}</div>
-                    <div>Level: {level}</div>
-                </div>
-
-                {gameOver && <div className="mt-2 font-bold text-red-600">Game Over</div>}
-
-                <div className="mt-4">
-                    {/* ===== 棋盤舞台（只放棋盤與 Next，不放主按鈕） ===== */}
-                    <div
-                        className="relative w-fit mx-auto"
-                        style={{ touchAction: "manipulation" }}
-                        onTouchStart={isTouch ? onTouchStart : undefined}
-                        onTouchEnd={isTouch ? onTouchEnd : undefined}
-                    >
-                        {/* 桌機：Next 貼右上，不推擠棋盤 */}
-                        <div className="hidden sm:block absolute top-0 left-full ml-4">
-                            <NextView piece={nextPiece} />
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {item.keys.map((key, index) => (
+                        <div key={key} className="flex items-center gap-2">
+                          {index > 0 ? (
+                            <span className="control-separator" aria-hidden="true">
+                              {alternativeLabel}
+                            </span>
+                          ) : null}
+                          <Keycap label={key} />
                         </div>
-
-                        <div className="bg-white rounded-xl shadow p-4">
-                            <BoardView board={board} current={current} />
-                        </div>
-
-                        {/* 手機：Next 放棋盤下方避免橫向擠版 */}
-                        <div className="block sm:hidden mt-3">
-                            <div className="mx-auto w-fit">
-                                <NextView piece={nextPiece} />
-                            </div>
-                        </div>
+                      ))}
                     </div>
-
-                    {/* ===== 主按鈕：移出舞台外，避免被 absolute / w-fit 影響；文字強制白色 ===== */}
-                    <div className="flex justify-center mt-4">
-                        <button
-                            className="px-5 py-2 rounded-xl bg-slate-900 !text-white font-semibold
-                         hover:bg-slate-800 active:scale-[0.98]"
-                            onClick={showRestart ? resetGame : startGame}
-                        >
-                            {showRestart ? "重新開始" : "開始"}
-                        </button>
-                    </div>
-
-                    {/* 控制提示/面板：手機顯示螢幕控制，桌機顯示鍵盤提示 */}
-                    {isTouch ? (
-                        <TetrisControls
-                            disabled={!running}
-                            onLeft={moveLeft}
-                            onRight={moveRight}
-                            onRotate={doRotate}
-                            onDown={hardDrop}
-                            onSwap={swapWithNext}
-                        />
-                    ) : (
-                        <div className="mt-3 text-sm text-slate-500">
-                            鍵盤：左右移動、上旋轉、下到底、空白交換
-                        </div>
-                    )}
+                    <p className="text-sm font-semibold leading-6 text-slate-800 sm:text-right">
+                      {item.action}
+                    </p>
+                  </div>
+                  {item.detail ? (
+                    <p className="mt-2 text-xs leading-5 text-slate-500">{item.detail}</p>
+                  ) : null}
                 </div>
+              ))}
             </div>
-        </div>
-    );
+          </Panel>
+        </>
+      }
+      title={tetrisCopy.title}
+    >
+      <div className="grid gap-6">
+        <Panel className="flex flex-col items-center p-4 sm:p-6">
+          <div className="mb-4 flex w-full max-w-[420px] items-center justify-between gap-4 text-sm text-slate-500">
+            <span>{tetrisCopy.boardTopHint}</span>
+            <span>{state.status === "running" ? tetrisCopy.statuses.live : statusLabel}</span>
+          </div>
+
+          <BoardView
+            active={state.active}
+            board={state.board}
+            ghost={ghost}
+            showActive={state.status !== "over"}
+          />
+
+          <div
+            aria-live="polite"
+            className="mt-4 rounded-full bg-white/70 px-4 py-2 text-sm font-medium text-slate-600"
+          >
+            {state.status === "over"
+              ? tetrisCopy.boardMessages.over
+              : state.status === "idle"
+                ? tetrisCopy.boardMessages.idle
+              : state.status === "paused"
+                ? tetrisCopy.boardMessages.paused
+                : tetrisCopy.boardMessages.running}
+          </div>
+        </Panel>
+      </div>
+    </GameLayout>
+  );
 }

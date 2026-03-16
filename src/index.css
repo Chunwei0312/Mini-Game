@@ -1,35 +1,404 @@
 @import "tailwindcss";
 
-/* Global reset for full-page layout */
+:root {
+  color-scheme: light;
+  font-family: "Bahnschrift", "Aptos", "Segoe UI", sans-serif;
+  line-height: 1.5;
+  font-weight: 400;
+  --bg-night: #04101d;
+  --bg-deep: #07233f;
+  --bg-mid: #0d4d80;
+  --bg-glow: #22b8ff;
+  --bg-glow-soft: rgba(34, 184, 255, 0.2);
+  --ink-strong: #0d1d31;
+  --ink-muted: #50708c;
+  --panel-fill: linear-gradient(180deg, rgba(249, 253, 255, 0.84), rgba(228, 243, 255, 0.72));
+  --panel-border: rgba(168, 222, 255, 0.38);
+  --panel-shadow: 0 32px 90px rgba(2, 20, 38, 0.38);
+  --accent-primary: #0e7ff7;
+  --accent-secondary: #1bc8ff;
+  --accent-border: rgba(56, 189, 248, 0.42);
+}
+
+* {
+  box-sizing: border-box;
+}
+
 html,
 body,
 #root {
-  height: 100%;
-  width: 100%;
+  min-height: 100%;
   margin: 0;
-  padding: 0;
 }
 
 body {
-  display: block;        /* 關掉 Vite 範本的 flex 置中 */
-  background: #f9fafb;   /* 全頁一致背景 */
-  font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
-  line-height: 1.5;
+  min-height: 100vh;
+  color: #d9f2ff;
+  background:
+    radial-gradient(circle at 15% 18%, rgba(27, 200, 255, 0.22), transparent 0 26%),
+    radial-gradient(circle at 82% 14%, rgba(14, 127, 247, 0.28), transparent 0 22%),
+    radial-gradient(circle at 72% 72%, rgba(57, 168, 255, 0.18), transparent 0 28%),
+    linear-gradient(135deg, var(--bg-night) 0%, #072947 38%, var(--bg-deep) 68%, #0b4571 100%);
 }
 
-@layer base {
-  button {
-    border-radius: 8px;
-    border: 1px solid #ddd;
-    padding: 0.6em 1.2em;
-    font-size: 1em;
-    font-family: inherit;
-    background: transparent; /* 不固定白底，避免吃掉 Tailwind 深色按鈕 */
-    color: inherit;          /* 跟著父層文字色 */
-    cursor: pointer;
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.3;
+  background-image:
+    linear-gradient(rgba(95, 211, 255, 0.18) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(95, 211, 255, 0.18) 1px, transparent 1px);
+  background-size: 34px 34px;
+  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.58), transparent 84%);
+}
+
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(115deg, transparent 0%, rgba(128, 224, 255, 0.08) 44%, transparent 62%),
+    linear-gradient(transparent 0%, rgba(255, 255, 255, 0.03) 48%, transparent 100%);
+  mix-blend-mode: screen;
+}
+
+a {
+  color: inherit;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+button {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+button:focus-visible,
+input:focus-visible {
+  outline: 3px solid rgba(63, 194, 255, 0.38);
+  outline-offset: 3px;
+}
+
+.app-shell {
+  position: relative;
+  min-height: 100vh;
+  padding: 24px 18px 48px;
+}
+
+.app-shell::before,
+.app-shell::after {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  border-radius: 999px;
+  filter: blur(36px);
+  pointer-events: none;
+}
+
+.app-shell::before {
+  top: 60px;
+  right: -40px;
+  width: 180px;
+  height: 180px;
+  background: rgba(14, 127, 247, 0.3);
+}
+
+.app-shell::after {
+  bottom: 70px;
+  left: -30px;
+  width: 220px;
+  height: 220px;
+  background: rgba(27, 200, 255, 0.2);
+}
+
+.panel-surface {
+  position: relative;
+  border: 1px solid var(--panel-border);
+  background: var(--panel-fill);
+  box-shadow: var(--panel-shadow);
+  color: var(--ink-strong);
+  backdrop-filter: blur(18px);
+  overflow: hidden;
+}
+
+.panel-surface::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.42), transparent 34%),
+    linear-gradient(90deg, transparent, rgba(95, 211, 255, 0.06), transparent);
+}
+
+.panel-surface::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: inherit;
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  padding: 1px;
+}
+
+.display-title {
+  font-family: "Bahnschrift", "Arial Narrow", "Trebuchet MS", sans-serif;
+  letter-spacing: -0.06em;
+  line-height: 0.9;
+  font-weight: 800;
+  color: transparent;
+  background: linear-gradient(180deg, #0d2b48 0%, #0f5391 46%, #18aef8 100%);
+  background-clip: text;
+}
+
+.display-title:lang(zh-TW) {
+  font-family: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", sans-serif;
+  letter-spacing: -0.02em;
+  line-height: 1.06;
+  font-weight: 700;
+}
+
+.eyebrow {
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: #3f7fae;
+  text-shadow: 0 0 24px rgba(34, 184, 255, 0.12);
+}
+
+.arcade-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 999px;
+  padding: 0.82rem 1.2rem;
+  border: 1px solid rgba(173, 236, 255, 0.24);
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.18), transparent 38%),
+    linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+  color: white;
+  font-weight: 700;
+  box-shadow:
+    0 18px 34px rgba(14, 127, 247, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  transition:
+    transform 160ms ease,
+    box-shadow 160ms ease,
+    opacity 160ms ease;
+}
+
+.arcade-button:hover {
+  transform: translateY(-1px);
+  box-shadow:
+    0 24px 42px rgba(9, 111, 222, 0.38),
+    0 0 0 1px rgba(126, 225, 255, 0.2);
+}
+
+.arcade-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.arcade-button--secondary {
+  border: 1px solid var(--accent-border);
+  background: linear-gradient(180deg, rgba(223, 246, 255, 0.88), rgba(201, 234, 255, 0.76));
+  color: var(--ink-strong);
+  box-shadow: 0 14px 28px rgba(10, 81, 143, 0.12);
+}
+
+.arcade-button--ghost {
+  border: 1px solid rgba(101, 208, 255, 0.24);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.56), rgba(219, 242, 255, 0.38));
+  color: #0f3458;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    0 16px 30px rgba(3, 16, 29, 0.18);
+}
+
+.stat-chip {
+  border: 1px solid rgba(157, 226, 255, 0.28);
+  background:
+    linear-gradient(180deg, rgba(243, 251, 255, 0.82), rgba(222, 241, 255, 0.7));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42);
+}
+
+.control-row {
+  border: 1px solid rgba(145, 224, 255, 0.26);
+  background:
+    linear-gradient(180deg, rgba(249, 253, 255, 0.86), rgba(231, 244, 255, 0.72));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42);
+}
+
+.control-key {
+  display: inline-flex;
+  min-width: 2.65rem;
+  height: 2.35rem;
+  align-items: center;
+  justify-content: center;
+  padding: 0 0.75rem;
+  border-radius: 0.9rem;
+  border: 1px solid rgba(130, 216, 255, 0.34);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.95), rgba(217, 239, 255, 0.82));
+  color: #0d3d65;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.72),
+    0 10px 24px rgba(9, 88, 153, 0.1);
+  font-family: "Consolas", "SFMono-Regular", "Roboto Mono", monospace;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.control-key--wide {
+  min-width: 4.9rem;
+}
+
+.control-separator {
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #4f83ab;
+}
+
+.hero-panel {
+  border-color: rgba(144, 223, 255, 0.32);
+  background:
+    radial-gradient(circle at top right, rgba(61, 185, 255, 0.16), transparent 30%),
+    linear-gradient(180deg, rgba(247, 252, 255, 0.88), rgba(227, 243, 255, 0.78));
+}
+
+.hero-panel::before {
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.56), transparent 36%),
+    linear-gradient(90deg, transparent, rgba(73, 192, 255, 0.1), transparent),
+    radial-gradient(circle at top right, rgba(73, 192, 255, 0.18), transparent 28%);
+}
+
+.arcade-card {
+  border-color: rgba(145, 224, 255, 0.28);
+  background:
+    linear-gradient(180deg, rgba(248, 253, 255, 0.84), rgba(230, 245, 255, 0.72));
+}
+
+.arcade-card:hover {
+  border-color: rgba(72, 191, 255, 0.42);
+}
+
+.tech-core {
+  position: relative;
+  width: 132px;
+  height: 132px;
+  border-radius: 999px;
+  border: 1px solid rgba(142, 225, 255, 0.4);
+  background:
+    radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.92) 0 10%, transparent 11%),
+    radial-gradient(circle at 50% 50%, rgba(40, 192, 255, 0.92) 0 28%, rgba(14, 127, 247, 0.52) 29%, transparent 58%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0));
+  box-shadow:
+    0 0 0 12px rgba(49, 170, 255, 0.06),
+    0 0 0 28px rgba(49, 170, 255, 0.04),
+    0 28px 60px rgba(0, 31, 63, 0.2);
+}
+
+.tech-core::before,
+.tech-core::after {
+  content: "";
+  position: absolute;
+  inset: 12px;
+  border-radius: 999px;
+  border: 1px dashed rgba(190, 241, 255, 0.48);
+}
+
+.tech-core::after {
+  inset: 30px;
+  border-style: solid;
+  border-color: rgba(255, 255, 255, 0.28);
+}
+
+.monster-target {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 999px;
+  background:
+    radial-gradient(circle at 32% 28%, #c9f4ff 0%, #c9f4ff 18%, #31b8ff 19%, #0a62e0 74%);
+  color: white;
+  box-shadow:
+    0 16px 34px rgba(10, 98, 224, 0.34),
+    inset 0 -12px 18px rgba(8, 45, 103, 0.28),
+    0 0 0 8px rgba(34, 184, 255, 0.08);
+  transform: translate(-50%, -50%);
+  animation: hover-bob 0.9s ease-in-out infinite alternate;
+}
+
+.monster-target::before,
+.monster-target::after {
+  content: "";
+  position: absolute;
+  top: 23px;
+  width: 10px;
+  height: 14px;
+  border-radius: 999px;
+  background: #1a1b27;
+}
+
+.monster-target::before {
+  left: 22px;
+}
+
+.monster-target::after {
+  right: 22px;
+}
+
+.monster-target > span {
+  position: relative;
+  top: 12px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+@keyframes hover-bob {
+  from {
+    transform: translate(-50%, -50%) scale(1);
   }
 
-  button:hover {
-    border-color: #bbb;
+  to {
+    transform: translate(-50%, -54%) scale(1.05);
+  }
+}
+
+@media (max-width: 640px) {
+  .app-shell {
+    padding: 16px 14px 36px;
+  }
+
+  .tech-core {
+    width: 108px;
+    height: 108px;
   }
 }

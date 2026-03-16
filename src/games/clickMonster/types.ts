@@ -3,8 +3,13 @@ export type Position = {
   y: number;
 };
 
-export type GameState = {
+export type ClickMonsterStatus = "idle" | "running" | "over";
+
+export type ClickMonsterState = {
   score: number;
+  bestScore: number;
   timeLeft: number;
-  playing: boolean;
+  hits: number;
+  status: ClickMonsterStatus;
+  position: Position;
 };
