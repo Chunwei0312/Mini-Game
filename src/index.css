@@ -382,6 +382,131 @@ input:focus-visible {
   text-transform: uppercase;
 }
 
+.pet-avatar {
+  position: relative;
+  width: 188px;
+  height: 188px;
+  border-radius: 46% 54% 48% 52% / 52% 44% 56% 48%;
+  box-shadow:
+    0 26px 54px rgba(66, 89, 121, 0.22),
+    inset 0 -18px 24px rgba(112, 72, 58, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.74);
+  animation: pet-float 1.3s ease-in-out infinite alternate;
+}
+
+.pet-avatar::before,
+.pet-avatar::after {
+  content: "";
+  position: absolute;
+  top: 14px;
+  width: 48px;
+  height: 54px;
+  border-radius: 58% 42% 52% 48%;
+  background: inherit;
+  box-shadow: inherit;
+}
+
+.pet-avatar::before {
+  left: 18px;
+  transform: rotate(-24deg);
+}
+
+.pet-avatar::after {
+  right: 18px;
+  transform: rotate(22deg);
+}
+
+.pet-avatar--stage-1 {
+  background:
+    radial-gradient(circle at 32% 26%, rgba(255, 255, 255, 0.88) 0 13%, transparent 14%),
+    linear-gradient(180deg, #fff0c8 0%, #ffcb84 42%, #f1905b 100%);
+}
+
+.pet-avatar--stage-2 {
+  background:
+    radial-gradient(circle at 32% 26%, rgba(255, 255, 255, 0.88) 0 13%, transparent 14%),
+    linear-gradient(180deg, #d7ffef 0%, #89e0c4 44%, #39b8aa 100%);
+}
+
+.pet-avatar--stage-3 {
+  background:
+    radial-gradient(circle at 32% 26%, rgba(255, 255, 255, 0.92) 0 13%, transparent 14%),
+    linear-gradient(180deg, #dff2ff 0%, #7bc4ff 40%, #4567ff 100%);
+}
+
+.pet-avatar__face {
+  position: absolute;
+  inset: 58px 42px 34px;
+  z-index: 1;
+}
+
+.pet-avatar__eye {
+  position: absolute;
+  top: 38px;
+  width: 14px;
+  height: 18px;
+  border-radius: 999px;
+  background: #1d2737;
+}
+
+.pet-avatar__eye--left {
+  left: 36px;
+}
+
+.pet-avatar__eye--right {
+  right: 36px;
+}
+
+.pet-avatar__mouth {
+  position: absolute;
+  left: 50%;
+  top: 74px;
+  width: 34px;
+  height: 16px;
+  border-bottom: 4px solid rgba(29, 39, 55, 0.92);
+  border-radius: 0 0 999px 999px;
+  transform: translateX(-50%);
+}
+
+.pet-avatar__blush {
+  position: absolute;
+  top: 116px;
+  z-index: 1;
+  width: 26px;
+  height: 16px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.32);
+  filter: blur(1px);
+}
+
+.pet-avatar__blush--left {
+  left: 32px;
+}
+
+.pet-avatar__blush--right {
+  right: 32px;
+}
+
+.pet-avatar__spark {
+  position: absolute;
+  z-index: 2;
+  width: 16px;
+  height: 16px;
+  clip-path: polygon(50% 0%, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0% 50%, 38% 38%);
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 0 18px rgba(255, 255, 255, 0.72);
+}
+
+.pet-avatar__spark--left {
+  left: 18px;
+  top: 30px;
+}
+
+.pet-avatar__spark--right {
+  right: 20px;
+  top: 46px;
+}
+
 @keyframes hover-bob {
   from {
     transform: translate(-50%, -50%) scale(1);
@@ -389,6 +514,16 @@ input:focus-visible {
 
   to {
     transform: translate(-50%, -54%) scale(1.05);
+  }
+}
+
+@keyframes pet-float {
+  from {
+    transform: translateY(0) rotate(-1deg);
+  }
+
+  to {
+    transform: translateY(-8px) rotate(1deg);
   }
 }
 

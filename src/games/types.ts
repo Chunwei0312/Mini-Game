@@ -1,6 +1,6 @@
 import type { ComponentType } from "react";
 
-export type GameId = "tetris" | "click-monster";
+export type GameId = "tetris" | "click-monster" | "pet-raising";
 
 export type GameScreenProps = {
   onBack: () => void;

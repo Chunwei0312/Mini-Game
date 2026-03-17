@@ -1,5 +1,6 @@
 import type { GameDefinition, GameId } from "./types";
 import ClickMonsterGame from "./clickMonster/ClickMonsterGame";
+import PetRaisingGame from "./petRaising/PetRaisingGame";
 import TetrisGame from "./tetris/TetrisGame";
 
 const gameMap: Record<GameId, GameDefinition> = {
@@ -10,6 +11,10 @@ const gameMap: Record<GameId, GameDefinition> = {
   "click-monster": {
     id: "click-monster",
     component: ClickMonsterGame,
+  },
+  "pet-raising": {
+    id: "pet-raising",
+    component: PetRaisingGame,
   },
 };
 

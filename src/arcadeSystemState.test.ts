@@ -76,6 +76,31 @@ describe("arcadeSystemReducer", () => {
     expect(nextState.records.tetris.bestLevel).toBe(3);
   });
 
+  it("tracks pet-raising day, stage, and bond records", () => {
+    const result = createStoredResult(
+      {
+        gameId: "pet-raising",
+        score: 640,
+        days: 5,
+        stage: 3,
+        bond: 51,
+      },
+      "2026-03-16T12:05:00.000Z",
+      "pet123",
+    );
+
+    const nextState = arcadeSystemReducer(createInitialArcadeState(), {
+      type: "record-result",
+      result,
+    });
+
+    expect(nextState.records["pet-raising"].completedRuns).toBe(1);
+    expect(nextState.records["pet-raising"].bestScore).toBe(640);
+    expect(nextState.records["pet-raising"].bestDays).toBe(5);
+    expect(nextState.records["pet-raising"].bestStage).toBe(3);
+    expect(nextState.records["pet-raising"].bestBond).toBe(51);
+  });
+
   it("resets the system back to the initial state", () => {
     const state = arcadeSystemReducer(createInitialArcadeState(), {
       type: "start-session",
@@ -116,6 +141,9 @@ describe("parseStoredArcadeState", () => {
           bestLines: 8,
           bestLevel: 2,
           bestHits: 0,
+          bestDays: 0,
+          bestStage: 0,
+          bestBond: 0,
         },
         "click-monster": {
           runs: 1,
@@ -126,6 +154,22 @@ describe("parseStoredArcadeState", () => {
           bestLines: 0,
           bestLevel: 0,
           bestHits: 22,
+          bestDays: 0,
+          bestStage: 0,
+          bestBond: 0,
+        },
+        "pet-raising": {
+          runs: 2,
+          completedRuns: 1,
+          lastPlayedAt: "2026-03-16T12:15:00.000Z",
+          lastFinishedAt: "2026-03-16T12:22:00.000Z",
+          bestScore: 640,
+          bestLines: 0,
+          bestLevel: 0,
+          bestHits: 0,
+          bestDays: 5,
+          bestStage: 3,
+          bestBond: 51,
         },
       },
       recentResults: [
@@ -151,6 +195,7 @@ describe("parseStoredArcadeState", () => {
     expect(parsedState.totalRuns).toBe(3);
     expect(parsedState.records.tetris.bestLines).toBe(8);
     expect(parsedState.records["click-monster"].bestHits).toBe(22);
+    expect(parsedState.records["pet-raising"].bestStage).toBe(3);
     expect(parsedState.recentResults).toHaveLength(1);
   });
 });
@@ -173,9 +218,27 @@ describe("arcade system helpers", () => {
     expect(result.finishedAt).toBe("2026-03-16T12:01:00.000Z");
   });
 
+  it("creates pet-raising results with the new game id", () => {
+    const result = createStoredResult(
+      {
+        gameId: "pet-raising",
+        score: 712,
+        days: 4,
+        stage: 3,
+        bond: 47,
+      },
+      "2026-03-16T12:08:00.000Z",
+      "pet777",
+    );
+
+    expect(result.id).toBe("pet-raising-2026-03-16T12:08:00.000Z-pet777");
+    expect(result.gameId).toBe("pet-raising");
+  });
+
   it("recognizes valid game ids and exposes the storage key", () => {
     expect(isGameId("tetris")).toBe(true);
     expect(isGameId("click-monster")).toBe(true);
+    expect(isGameId("pet-raising")).toBe(true);
     expect(isGameId("missing")).toBe(false);
     expect(ARCADE_SYSTEM_STORAGE_KEY).toBe("pocket-arcade.system");
   });
