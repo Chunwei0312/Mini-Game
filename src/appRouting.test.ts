@@ -13,6 +13,10 @@ describe("app routing", () => {
       kind: "game",
       gameId: "click-monster",
     });
+    expect(parseHashRoute("#/pet-raising")).toEqual({
+      kind: "game",
+      gameId: "pet-raising",
+    });
   });
 
   it("marks unknown routes as not found", () => {

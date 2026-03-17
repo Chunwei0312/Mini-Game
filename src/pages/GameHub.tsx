@@ -1,5 +1,6 @@
 import type { KeyboardEvent } from "react";
 import { useMemo } from "react";
+import type { ArcadeResult, GameRecord } from "../arcadeSystemState";
 import { useArcadeSystem } from "../arcadeSystem";
 import LanguageToggle from "../components/LanguageToggle";
 import Panel from "../components/Panel";
@@ -10,6 +11,32 @@ import { useLocale } from "../i18n";
 type Props = {
   onSelect: (gameId: GameId) => void;
 };
+
+function getRecordSummary(gameId: GameId, record: GameRecord, copy: ReturnType<typeof useLocale>["copy"]) {
+  switch (gameId) {
+    case "tetris":
+      return copy.hubSystem.tetrisRecord(record.bestScore, record.bestLines, record.bestLevel);
+    case "click-monster":
+      return copy.hubSystem.clickMonsterRecord(record.bestScore, record.bestHits);
+    case "pet-raising":
+      return copy.hubSystem.petRaisingRecord(record.bestDays, record.bestStage, record.bestBond);
+    default:
+      return copy.hubSystem.noLastPlayed;
+  }
+}
+
+function getResultSummary(result: ArcadeResult, copy: ReturnType<typeof useLocale>["copy"]) {
+  switch (result.gameId) {
+    case "tetris":
+      return copy.hubSystem.tetrisResult(result.score, result.lines, result.level);
+    case "click-monster":
+      return copy.hubSystem.clickMonsterResult(result.score, result.hits);
+    case "pet-raising":
+      return copy.hubSystem.petRaisingResult(result.days, result.stage, result.bond);
+    default:
+      return copy.hubSystem.noLastPlayed;
+  }
+}
 
 export default function GameHub({ onSelect }: Props) {
   const { copy, locale } = useLocale();
@@ -27,16 +54,7 @@ export default function GameHub({ onSelect }: Props) {
   const lastPlayedName = arcadeState.lastPlayedGameId
     ? copy.games[arcadeState.lastPlayedGameId].name
     : copy.hubSystem.noLastPlayed;
-  const tetrisRecord = arcadeState.records.tetris;
-  const clickMonsterRecord = arcadeState.records["click-monster"];
-  const tetrisRecordSummary =
-    tetrisRecord.completedRuns > 0
-      ? copy.hubSystem.tetrisRecord(tetrisRecord.bestScore, tetrisRecord.bestLines, tetrisRecord.bestLevel)
-      : copy.hubSystem.noLastPlayed;
-  const clickMonsterRecordSummary =
-    clickMonsterRecord.completedRuns > 0
-      ? copy.hubSystem.clickMonsterRecord(clickMonsterRecord.bestScore, clickMonsterRecord.bestHits)
-      : copy.hubSystem.noLastPlayed;
+
   const handleResetSystem = () => {
     if (arcadeState.totalRuns === 0) {
       return;
@@ -182,31 +200,27 @@ export default function GameHub({ onSelect }: Props) {
           <Panel className="p-6 sm:p-7">
             <p className="eyebrow">{copy.hubSystem.bestRecords}</p>
             <div className="mt-4 grid gap-3">
-              <div className="control-row rounded-[20px] p-4">
-                <div className="flex items-start justify-between gap-4">
-                  <div>
-                    <p className="text-sm font-semibold text-slate-900">{copy.games.tetris.name}</p>
-                    <p className="mt-2 text-sm leading-6 text-slate-600">{tetrisRecordSummary}</p>
-                  </div>
-                  <span className="rounded-full bg-white/70 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-slate-700">
-                    {copy.hubSystem.completedRuns}: {tetrisRecord.completedRuns}
-                  </span>
-                </div>
-              </div>
+              {games.map((game) => {
+                const record = arcadeState.records[game.id];
+                const recordSummary =
+                  record.completedRuns > 0
+                    ? getRecordSummary(game.id, record, copy)
+                    : copy.hubSystem.noLastPlayed;
 
-              <div className="control-row rounded-[20px] p-4">
-                <div className="flex items-start justify-between gap-4">
-                  <div>
-                    <p className="text-sm font-semibold text-slate-900">
-                      {copy.games["click-monster"].name}
-                    </p>
-                    <p className="mt-2 text-sm leading-6 text-slate-600">{clickMonsterRecordSummary}</p>
+                return (
+                  <div key={game.id} className="control-row rounded-[20px] p-4">
+                    <div className="flex items-start justify-between gap-4">
+                      <div>
+                        <p className="text-sm font-semibold text-slate-900">{copy.games[game.id].name}</p>
+                        <p className="mt-2 text-sm leading-6 text-slate-600">{recordSummary}</p>
+                      </div>
+                      <span className="rounded-full bg-white/70 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-slate-700">
+                        {copy.hubSystem.completedRuns}: {record.completedRuns}
+                      </span>
+                    </div>
                   </div>
-                  <span className="rounded-full bg-white/70 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-slate-700">
-                    {copy.hubSystem.completedRuns}: {clickMonsterRecord.completedRuns}
-                  </span>
-                </div>
-              </div>
+                );
+              })}
             </div>
           </Panel>
 
@@ -225,11 +239,7 @@ export default function GameHub({ onSelect }: Props) {
                         <p className="text-sm font-semibold text-slate-900">
                           {copy.games[result.gameId].name}
                         </p>
-                        <p className="mt-2 text-sm leading-6 text-slate-600">
-                          {result.gameId === "tetris"
-                            ? copy.hubSystem.tetrisResult(result.score, result.lines, result.level)
-                            : copy.hubSystem.clickMonsterResult(result.score, result.hits)}
-                        </p>
+                        <p className="mt-2 text-sm leading-6 text-slate-600">{getResultSummary(result, copy)}</p>
                       </div>
                       <span className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">
                         {dateFormatter.format(new Date(result.finishedAt))}

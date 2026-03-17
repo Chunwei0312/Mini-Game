@@ -39,6 +39,7 @@ src/
   - Panel.tsx
 - games/
   - clickMonster/
+  - petRaising/
   - tetris/
   - index.ts
   - types.ts
